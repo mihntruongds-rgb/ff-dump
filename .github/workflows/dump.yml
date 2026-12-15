@@ -1,0 +1,32 @@
+name: Dump IL2CPP
+
+on: [push, workflow_dispatch]
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download files
+        run: |
+          curl -L -o UnityFramework "https://temp.sh/ROicQ/UnityFramework"
+          curl -L -o global-metadata.dat "https://temp.sh/eikvI/global-metadata.dat"
+
+      - name: Install .NET & Il2CppDumper
+        run: |
+          sudo apt update && sudo apt install -y dotnet-sdk-8.0 unzip wget
+          wget https://github.com/Perfare/Il2CppDumper/releases/latest/download/Il2CppDumper-net8-linux.zip
+          unzip Il2CppDumper-net8-linux.zip -d dumper
+
+      - name: Run Dump
+        run: |
+          cd dumper
+          dotnet Il2CppDumper.dll ../UnityFramework ../global-metadata.dat out
+
+      - name: Upload dump.cs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dump-result
+          path: dumper/out/dump.cs

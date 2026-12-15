@@ -14,19 +14,27 @@ jobs:
           curl -L -o UnityFramework "https://temp.sh/ROicQ/UnityFramework"
           curl -L -o global-metadata.dat "https://temp.sh/eikvI/global-metadata.dat"
 
-      - name: Install .NET & Il2CppDumper
+      - name: Install .NET 8 (via script)
         run: |
-          sudo apt update && sudo apt install -y dotnet-sdk-8.0 unzip wget
+          wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh
+          chmod +x dotnet-install.sh
+          ./dotnet-install.sh --channel 8.0 --install-dir $HOME/.dotnet
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> $GITHUB_ENV
+          echo "$HOME/.dotnet" >> $GITHUB_PATH
+
+      - name: Download & Extract Il2CppDumper
+        run: |
           wget https://github.com/Perfare/Il2CppDumper/releases/latest/download/Il2CppDumper-net8-linux.zip
           unzip Il2CppDumper-net8-linux.zip -d dumper
 
       - name: Run Dump
         run: |
           cd dumper
-          dotnet Il2CppDumper.dll ../UnityFramework ../global-metadata.dat out
+          $HOME/.dotnet/dotnet Il2CppDumper.dll ../UnityFramework ../global-metadata.dat out
 
       - name: Upload dump.cs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dump-result
-          path: dumper/out/dump.cs
+          path: dumper/out/
